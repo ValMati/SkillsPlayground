@@ -1,0 +1,11 @@
+@ValMati.SkillsPlayground.Api_HostAddress = http://localhost:5267
+
+GET {{ValMati.SkillsPlayground.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{ValMati.SkillsPlayground.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

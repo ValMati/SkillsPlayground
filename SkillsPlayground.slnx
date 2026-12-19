@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ValMati.SkillsPlayground.Api/ValMati.SkillsPlayground.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ValMati.SkillsPlayground.Tests/ValMati.SkillsPlayground.Tests.csproj" />
+  </Folder>
+</Solution>
