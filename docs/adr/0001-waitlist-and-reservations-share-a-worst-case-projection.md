@@ -19,4 +19,4 @@ Users can ask for an Item either as soon as possible (Waitlist) or for specific 
 
 ## Example
 
-Pixel 8 has one Copy, a 14-day Loan Period and a 2-working-day Pickup Window. Ana's Loan is due on 10 January and Luis is on the Waitlist, projected to keep the Copy until 26 January at the latest. Marta's Reservation for 20–27 January is refused; her Reservation for 1–7 February is accepted. Pedro then joins the Waitlist: his worst-case Loan (26 January – 9 February) would overlap Marta's, so he is placed after her Reservation.
+Pixel 8 has one Copy, a 14-day Loan Period and a 2-working-day Pickup Window. Ana's Loan is due on 10 January and Luis is on the Waitlist, projected to keep the Copy until 26 January at the latest. Marta's Reservation for 20–27 January is refused; her Reservation for 1–7 February is accepted. Pedro then joins the Waitlist: in the worst case he collects on 28 January and returns the Copy on 11 February, which would overlap Marta's Reservation, so he is placed after her Reservation.
