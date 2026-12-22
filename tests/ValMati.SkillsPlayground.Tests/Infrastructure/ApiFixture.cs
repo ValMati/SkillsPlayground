@@ -16,22 +16,25 @@ namespace ValMati.SkillsPlayground.Tests.Infrastructure;
 public sealed class ApiFixture : IAsyncLifetime
 {
     private TestDatabase? _database;
+    private WebApplicationFactory<Program>? _applicationWithoutTestAuthentication;
     private WebApplicationFactory<Program>? _application;
 
     public async Task InitializeAsync()
     {
         _database = await TestDatabase.CreateAsync();
 
-        _application = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        _applicationWithoutTestAuthentication = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             // Not "Development", so that no development setting reaches the tests.
             builder.UseEnvironment("Testing");
             builder.UseSetting("ConnectionStrings:Lending", _database.ConnectionString);
+        });
+
+        _application = _applicationWithoutTestAuthentication.WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services => services
                 .AddAuthentication(TestAuthenticationHandler.SchemeName)
                 .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
-                    TestAuthenticationHandler.SchemeName, configureOptions: null));
-        });
+                    TestAuthenticationHandler.SchemeName, configureOptions: null)));
 
         // The temporary database is empty: create the schema the application expects.
         await using AsyncServiceScope scope = _application.Services.CreateAsyncScope();
@@ -49,6 +52,9 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>A caller who is not a known User.</summary>
     public HttpClient CreateAnonymousClient() => _application!.CreateClient();
 
+    /// <summary>A client of the application with only its own authentication setup.</summary>
+    public HttpClient CreateClientWithoutTestAuthentication() => _applicationWithoutTestAuthentication!.CreateClient();
+
     public HttpClient CreateUserClient()
     {
         HttpClient client = CreateAnonymousClient();
@@ -59,9 +65,10 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        if (_application is not null)
+        // Disposing this factory also disposes the ones derived from it.
+        if (_applicationWithoutTestAuthentication is not null)
         {
-            await _application.DisposeAsync();
+            await _applicationWithoutTestAuthentication.DisposeAsync();
         }
 
         if (_database is not null)
