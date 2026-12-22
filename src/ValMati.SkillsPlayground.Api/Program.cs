@@ -1,8 +1,15 @@
+using Microsoft.EntityFrameworkCore;
+
+using ValMati.SkillsPlayground.Api.Categories;
+using ValMati.SkillsPlayground.Api.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddDbContext<LendingDbContext>(options =>
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Lending")));
 
 var app = builder.Build();
 
@@ -13,6 +20,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapCategoryEndpoints();
 
 var summaries = new[]
 {
