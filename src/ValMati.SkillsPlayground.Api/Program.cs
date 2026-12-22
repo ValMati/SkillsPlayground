@@ -26,6 +26,9 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// Answers an unhandled error with problem details that reveal nothing about it, in every environment.
+app.UseExceptionHandler();
+
 // Gives the errors that have no body (401, 403, 404, unreadable request) the problem details format.
 app.UseStatusCodePages();
 

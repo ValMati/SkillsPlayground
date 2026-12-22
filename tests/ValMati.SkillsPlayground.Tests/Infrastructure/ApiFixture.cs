@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
+using Npgsql;
+
 using ValMati.SkillsPlayground.Api.Data;
 
 namespace ValMati.SkillsPlayground.Tests.Infrastructure;
@@ -53,6 +55,25 @@ public sealed class ApiFixture : IAsyncLifetime
     public HttpClient CreateUserClient()
     {
         HttpClient client = CreateAnonymousClient();
+        client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeader, Guid.NewGuid().ToString());
+
+        return client;
+    }
+
+    public const string MissingDatabaseName = "lending_test_missing";
+
+    /// <summary>A User of an application connected to a database that does not exist.</summary>
+    public HttpClient CreateUserClientWithMissingDatabase()
+    {
+        string connectionString = new NpgsqlConnectionStringBuilder(_database!.ConnectionString)
+        {
+            Database = MissingDatabaseName,
+        }.ConnectionString;
+
+        // Disposed together with the factory it derives from.
+        HttpClient client = _application!
+            .WithWebHostBuilder(builder => builder.UseSetting("ConnectionStrings:Lending", connectionString))
+            .CreateClient();
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeader, Guid.NewGuid().ToString());
 
         return client;
