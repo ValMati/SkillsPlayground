@@ -16,5 +16,18 @@ services:
       timeout: 5s
       retries: 10
 
+  # Brings the development database schema up to date and exits.
+  # After adding a migration, run: docker compose up -d --build
+  migrate:
+    build:
+      context: .
+      dockerfile: docker/migrate.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - "--connection"
+      - "Host=postgres;Database=lending;Username=postgres;Password=${POSTGRES_PASSWORD}"
+
 volumes:
   postgres-data:
