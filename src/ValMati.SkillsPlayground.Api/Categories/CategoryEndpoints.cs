@@ -19,7 +19,8 @@ public static class CategoryEndpoints
 
         routes.MapGet("/categories", async (LendingDbContext db) => await db.Categories
             .Select(category => new CategoryResponse(category.Id, category.Name, category.LoanPeriodDays))
-            .ToListAsync());
+            .ToListAsync())
+        .RequireAuthorization();
 
         routes.MapPut("/categories/{id:int}", async (int id, EditCategoryRequest request, LendingDbContext db) =>
         {

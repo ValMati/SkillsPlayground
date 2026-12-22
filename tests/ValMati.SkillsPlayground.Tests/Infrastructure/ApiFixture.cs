@@ -46,9 +46,12 @@ public sealed class ApiFixture : IAsyncLifetime
         return client;
     }
 
+    /// <summary>A caller who is not a known User.</summary>
+    public HttpClient CreateAnonymousClient() => _application!.CreateClient();
+
     public HttpClient CreateUserClient()
     {
-        HttpClient client = _application!.CreateClient();
+        HttpClient client = CreateAnonymousClient();
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeader, Guid.NewGuid().ToString());
 
         return client;

@@ -93,6 +93,38 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         edit.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task ListCategoriesShouldBeUnauthorizedWhenCallerIsUnknown()
+    {
+        using HttpClient anonymous = api.CreateAnonymousClient();
+
+        using HttpResponseMessage listing = await anonymous.GetAsync("/categories");
+
+        listing.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task CreateCategoryShouldBeUnauthorizedWhenCallerIsUnknown()
+    {
+        using HttpClient anonymous = api.CreateAnonymousClient();
+
+        using HttpResponseMessage creation = await anonymous.PostAsJsonAsync(
+            "/categories", new { name = "Cameras", loanPeriodDays = 14 });
+
+        creation.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task EditCategoryShouldBeUnauthorizedWhenCallerIsUnknown()
+    {
+        using HttpClient anonymous = api.CreateAnonymousClient();
+
+        using HttpResponseMessage edit = await anonymous.PutAsJsonAsync(
+            "/categories/1", new { name = "Cameras", loanPeriodDays = 14 });
+
+        edit.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
     private static async Task<int> CreateCategoryAsync(HttpClient manager, string name)
     {
         using HttpResponseMessage creation = await manager.PostAsJsonAsync(
