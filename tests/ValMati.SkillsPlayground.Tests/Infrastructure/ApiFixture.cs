@@ -22,23 +22,18 @@ public sealed class ApiFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _database = await TestDatabase.CreateAsync();
-
-        _applicationWithoutTestAuthentication = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-        {
-            // Not "Development", so that no development setting reaches the tests.
-            builder.UseEnvironment("Testing");
-            builder.UseSetting("ConnectionStrings:Lending", _database.ConnectionString);
-        });
-
-        _application = _applicationWithoutTestAuthentication.WithWebHostBuilder(builder =>
-            builder.ConfigureTestServices(services => services
-                .AddAuthentication(TestAuthenticationHandler.SchemeName)
-                .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
-                    TestAuthenticationHandler.SchemeName, configureOptions: null)));
+        StartApplication();
 
         // The temporary database is empty: create the schema the application expects.
-        await using AsyncServiceScope scope = _application.Services.CreateAsyncScope();
+        await using AsyncServiceScope scope = _application!.Services.CreateAsyncScope();
         await scope.ServiceProvider.GetRequiredService<LendingDbContext>().Database.MigrateAsync();
+    }
+
+    /// <summary>Stops the application and starts a new one on the same database.</summary>
+    public async Task RestartApplicationAsync()
+    {
+        await _applicationWithoutTestAuthentication!.DisposeAsync();
+        StartApplication();
     }
 
     public HttpClient CreateManagerClient()
@@ -61,6 +56,22 @@ public sealed class ApiFixture : IAsyncLifetime
         client.DefaultRequestHeaders.Add(TestAuthenticationHandler.UserHeader, Guid.NewGuid().ToString());
 
         return client;
+    }
+
+    private void StartApplication()
+    {
+        _applicationWithoutTestAuthentication = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            // Not "Development", so that no development setting reaches the tests.
+            builder.UseEnvironment("Testing");
+            builder.UseSetting("ConnectionStrings:Lending", _database!.ConnectionString);
+        });
+
+        _application = _applicationWithoutTestAuthentication.WithWebHostBuilder(builder =>
+            builder.ConfigureTestServices(services => services
+                .AddAuthentication(TestAuthenticationHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>(
+                    TestAuthenticationHandler.SchemeName, configureOptions: null)));
     }
 
     public async Task DisposeAsync()
