@@ -59,6 +59,11 @@ public static class CategoryEndpoints
         {
             errors["name"] = ["A name is required."];
         }
+        else if (name.Contains('\0'))
+        {
+            // PostgreSQL cannot store this character in text.
+            errors["name"] = ["The name cannot contain the null character."];
+        }
 
         if (loanPeriodDays < 1)
         {

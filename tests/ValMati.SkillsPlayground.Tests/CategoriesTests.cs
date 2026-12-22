@@ -131,6 +131,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
     [InlineData("  ", 14, "name")]
     [InlineData("Headphones", 0, "loanPeriodDays")]
     [InlineData("Headphones", -1, "loanPeriodDays")]
+    [InlineData("Head\u0000phones", 14, "name")]
     public async Task CreateCategoryShouldBeInvalidWhenInputBreaksAFieldRule(
         string? name, int loanPeriodDays, string field)
     {
@@ -149,6 +150,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
     [InlineData("  ", 14, "name")]
     [InlineData("Speakers", 0, "loanPeriodDays")]
     [InlineData("Speakers", -1, "loanPeriodDays")]
+    [InlineData("Speak\u0000ers", 14, "name")]
     public async Task EditCategoryShouldBeInvalidWhenInputBreaksAFieldRule(
         string? newName, int loanPeriodDays, string field)
     {
