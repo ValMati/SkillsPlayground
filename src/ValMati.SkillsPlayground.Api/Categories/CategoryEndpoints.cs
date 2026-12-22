@@ -14,7 +14,8 @@ public static class CategoryEndpoints
             await db.SaveChangesAsync();
 
             return Results.Created();
-        });
+        })
+        .RequireAuthorization(policy => policy.RequireRole("Manager"));
 
         routes.MapGet("/categories", async (LendingDbContext db) => await db.Categories
             .Select(category => new CategoryResponse(category.Name, category.LoanPeriodDays))
