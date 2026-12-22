@@ -1,0 +1,1 @@
+T:Xunit.Assert;Use AwesomeAssertions instead of xUnit Assert.

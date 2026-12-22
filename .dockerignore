@@ -1,0 +1,6 @@
+# Local secrets and build output never enter an image.
+**/.env
+**/.env.*
+**/bin
+**/obj
+.git

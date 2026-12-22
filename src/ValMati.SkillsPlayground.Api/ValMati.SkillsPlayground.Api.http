@@ -5,7 +5,3 @@ Accept: application/json
 
 ###
 
-GET {{ValMati.SkillsPlayground.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

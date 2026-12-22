@@ -2,5 +2,23 @@
   "enabledPlugins": {
     "mattpocock-skills@claude-plugins-official": true
   },
-  "disableBundledSkills": true
+  "disableBundledSkills": true,
+  "permissions": {
+    "deny": [
+      "Read(**/.env)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|Grep|Bash|PowerShell|Monitor|mcp__terminal__run_in_terminal",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-env-access.ps1\""
+          }
+        ]
+      }
+    ]
+  }
 }
