@@ -1,5 +1,11 @@
 # AGENTS.md
 
+## Testing
+
+Name tests `<MethodUnderTest>Should<ExpectedBehavior>When<Condition>`, in PascalCase without underscores. Tests go through the HTTP API, so the method under test is the API operation.
+
+Example: `CreateCategoryShouldListItToUsersWhenCallerIsManager`.
+
 ## Agent skills
 
 ### Issue tracker
