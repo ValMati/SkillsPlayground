@@ -63,6 +63,25 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         category.LoanPeriodDays.Should().Be(30);
     }
 
+    [Fact]
+    public async Task EditCategoryShouldBeForbiddenWhenCallerIsNotManager()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        using HttpClient user = api.CreateUserClient();
+        string name = $"Tablets {Guid.NewGuid():N}";
+        int id = await CreateCategoryAsync(manager, name);
+
+        using HttpResponseMessage edit = await user.PutAsJsonAsync(
+            $"/categories/{id}", new { name = "Changed", loanPeriodDays = 30 });
+
+        edit.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        List<CategoryResponse>? categories = await user.GetFromJsonAsync<List<CategoryResponse>>("/categories");
+
+        CategoryResponse category = categories.Should().ContainSingle(listed => listed.Id == id).Which;
+        category.Should().Be(new CategoryResponse(id, name, 14));
+    }
+
     private static async Task<int> CreateCategoryAsync(HttpClient manager, string name)
     {
         using HttpResponseMessage creation = await manager.PostAsJsonAsync(

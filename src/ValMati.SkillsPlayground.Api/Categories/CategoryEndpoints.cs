@@ -29,7 +29,8 @@ public static class CategoryEndpoints
             await db.SaveChangesAsync();
 
             return Results.NoContent();
-        });
+        })
+        .RequireAuthorization(policy => policy.RequireRole("Manager"));
     }
 
     private sealed record EditCategoryRequest(string Name, int LoanPeriodDays);
