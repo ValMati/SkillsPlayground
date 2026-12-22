@@ -82,6 +82,17 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         category.Should().Be(new CategoryResponse(id, name, 14));
     }
 
+    [Fact]
+    public async Task EditCategoryShouldBeNotFoundWhenCategoryDoesNotExist()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+
+        using HttpResponseMessage edit = await manager.PutAsJsonAsync(
+            $"/categories/{int.MaxValue}", new { name = "Monitors", loanPeriodDays = 14 });
+
+        edit.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
     private static async Task<int> CreateCategoryAsync(HttpClient manager, string name)
     {
         using HttpResponseMessage creation = await manager.PostAsJsonAsync(

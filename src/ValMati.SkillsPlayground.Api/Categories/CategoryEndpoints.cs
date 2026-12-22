@@ -24,7 +24,12 @@ public static class CategoryEndpoints
         routes.MapPut("/categories/{id:int}", async (int id, EditCategoryRequest request, LendingDbContext db) =>
         {
             Category? category = await db.Categories.FindAsync(id);
-            category!.Name = request.Name;
+            if (category is null)
+            {
+                return Results.NotFound();
+            }
+
+            category.Name = request.Name;
             category.LoanPeriodDays = request.LoanPeriodDays;
             await db.SaveChangesAsync();
 
