@@ -18,11 +18,23 @@ public static class CategoryEndpoints
         .RequireAuthorization(policy => policy.RequireRole("Manager"));
 
         routes.MapGet("/categories", async (LendingDbContext db) => await db.Categories
-            .Select(category => new CategoryResponse(category.Name, category.LoanPeriodDays))
+            .Select(category => new CategoryResponse(category.Id, category.Name, category.LoanPeriodDays))
             .ToListAsync());
+
+        routes.MapPut("/categories/{id:int}", async (int id, EditCategoryRequest request, LendingDbContext db) =>
+        {
+            Category? category = await db.Categories.FindAsync(id);
+            category!.Name = request.Name;
+            category.LoanPeriodDays = request.LoanPeriodDays;
+            await db.SaveChangesAsync();
+
+            return Results.NoContent();
+        });
     }
+
+    private sealed record EditCategoryRequest(string Name, int LoanPeriodDays);
 
     private sealed record CreateCategoryRequest(string Name, int LoanPeriodDays);
 
-    private sealed record CategoryResponse(string Name, int LoanPeriodDays);
+    private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
 }

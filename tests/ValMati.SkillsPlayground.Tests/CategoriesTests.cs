@@ -43,5 +43,36 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         categories.Should().NotContain(listed => listed.Name == name);
     }
 
-    private sealed record CategoryResponse(string Name, int LoanPeriodDays);
+    [Fact]
+    public async Task EditCategoryShouldChangeNameAndLoanPeriodWhenCallerIsManager()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        using HttpClient user = api.CreateUserClient();
+        string newName = $"Novels {Guid.NewGuid():N}";
+        int id = await CreateCategoryAsync(manager, $"Books {Guid.NewGuid():N}");
+
+        using HttpResponseMessage edit = await manager.PutAsJsonAsync(
+            $"/categories/{id}", new { name = newName, loanPeriodDays = 30 });
+
+        edit.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        List<CategoryResponse>? categories = await user.GetFromJsonAsync<List<CategoryResponse>>("/categories");
+
+        CategoryResponse category = categories.Should().ContainSingle(listed => listed.Id == id).Which;
+        category.Name.Should().Be(newName);
+        category.LoanPeriodDays.Should().Be(30);
+    }
+
+    private static async Task<int> CreateCategoryAsync(HttpClient manager, string name)
+    {
+        using HttpResponseMessage creation = await manager.PostAsJsonAsync(
+            "/categories", new { name, loanPeriodDays = 14 });
+        creation.EnsureSuccessStatusCode();
+
+        List<CategoryResponse>? categories = await manager.GetFromJsonAsync<List<CategoryResponse>>("/categories");
+
+        return categories!.Single(listed => listed.Name == name).Id;
+    }
+
+    private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
 }
