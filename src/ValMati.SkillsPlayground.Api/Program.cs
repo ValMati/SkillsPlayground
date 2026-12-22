@@ -10,6 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
 builder.Services.AddAuthentication(NoSignInAuthenticationHandler.SchemeName)
     .AddScheme<AuthenticationSchemeOptions, NoSignInAuthenticationHandler>(
         NoSignInAuthenticationHandler.SchemeName, configureOptions: null);
@@ -25,7 +26,14 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// Gives the errors that have no body (401, 403, 404, unreadable request) the problem details format.
+app.UseStatusCodePages();
+
 app.UseHttpsRedirection();
+
+// Added here, after the status code pages, so that these cover their refusals too.
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapCategoryEndpoints();
 

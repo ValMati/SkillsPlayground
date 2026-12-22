@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 
 using AwesomeAssertions;
 
@@ -36,7 +37,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         using HttpResponseMessage creation = await user.PostAsJsonAsync(
             "/categories", new { name, loanPeriodDays = 14 });
 
-        creation.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await ShouldBeProblemAsync(creation, HttpStatusCode.Forbidden);
 
         List<CategoryResponse>? categories = await user.GetFromJsonAsync<List<CategoryResponse>>("/categories");
 
@@ -74,7 +75,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         using HttpResponseMessage edit = await user.PutAsJsonAsync(
             $"/categories/{id}", new { name = "Changed", loanPeriodDays = 30 });
 
-        edit.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await ShouldBeProblemAsync(edit, HttpStatusCode.Forbidden);
 
         List<CategoryResponse>? categories = await user.GetFromJsonAsync<List<CategoryResponse>>("/categories");
 
@@ -90,7 +91,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         using HttpResponseMessage edit = await manager.PutAsJsonAsync(
             $"/categories/{int.MaxValue}", new { name = "Monitors", loanPeriodDays = 14 });
 
-        edit.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        await ShouldBeProblemAsync(edit, HttpStatusCode.NotFound);
     }
 
     [Fact]
@@ -100,7 +101,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         using HttpResponseMessage listing = await anonymous.GetAsync("/categories");
 
-        listing.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await ShouldBeProblemAsync(listing, HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -111,7 +112,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         using HttpResponseMessage creation = await anonymous.PostAsJsonAsync(
             "/categories", new { name = "Cameras", loanPeriodDays = 14 });
 
-        creation.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await ShouldBeProblemAsync(creation, HttpStatusCode.Unauthorized);
     }
 
     [Fact]
@@ -122,7 +123,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         using HttpResponseMessage edit = await anonymous.PutAsJsonAsync(
             "/categories/1", new { name = "Cameras", loanPeriodDays = 14 });
 
-        edit.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await ShouldBeProblemAsync(edit, HttpStatusCode.Unauthorized);
     }
 
     [Theory]
@@ -167,6 +168,25 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         categories.Should().Contain(new CategoryResponse(id, name, 14));
     }
 
+    [Fact]
+    public async Task CreateCategoryShouldBeInvalidWhenBodyIsNotValidJson()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        using StringContent body = new("{ not json", Encoding.UTF8, "application/json");
+
+        using HttpResponseMessage creation = await manager.PostAsync("/categories", body);
+
+        await ShouldBeProblemAsync(creation, HttpStatusCode.BadRequest);
+    }
+
+    private static async Task ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status)
+    {
+        response.StatusCode.Should().Be(status);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        ProblemResponse? problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
+        problem!.Status.Should().Be((int)status);
+    }
+
     private static async Task<int> CreateCategoryAsync(HttpClient manager, string name)
     {
         using HttpResponseMessage creation = await manager.PostAsJsonAsync(
@@ -180,5 +200,5 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
 
     private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
 
-    private sealed record ProblemResponse(Dictionary<string, string[]>? Errors);
+    private sealed record ProblemResponse(int Status, Dictionary<string, string[]>? Errors);
 }
