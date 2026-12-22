@@ -30,13 +30,19 @@ public static class CategoryEndpoints
 
         routes.MapPut("/categories/{id:int}", async (int id, EditCategoryRequest request, LendingDbContext db) =>
         {
+            Dictionary<string, string[]> errors = Validate(request.Name, request.LoanPeriodDays);
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
             Category? category = await db.Categories.FindAsync(id);
             if (category is null)
             {
                 return Results.NotFound();
             }
 
-            category.Name = request.Name;
+            category.Name = request.Name!;
             category.LoanPeriodDays = request.LoanPeriodDays;
             await db.SaveChangesAsync();
 
@@ -62,7 +68,7 @@ public static class CategoryEndpoints
         return errors;
     }
 
-    private sealed record EditCategoryRequest(string Name, int LoanPeriodDays);
+    private sealed record EditCategoryRequest(string? Name, int LoanPeriodDays);
 
     private sealed record CreateCategoryRequest(string? Name, int LoanPeriodDays);
 

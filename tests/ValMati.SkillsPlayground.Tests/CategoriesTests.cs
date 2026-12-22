@@ -143,6 +143,30 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         problem!.Errors.Should().ContainKey(field);
     }
 
+    [Theory]
+    [InlineData(null, 14, "name")]
+    [InlineData("  ", 14, "name")]
+    [InlineData("Speakers", 0, "loanPeriodDays")]
+    [InlineData("Speakers", -1, "loanPeriodDays")]
+    public async Task EditCategoryShouldBeInvalidWhenInputBreaksAFieldRule(
+        string? newName, int loanPeriodDays, string field)
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        string name = $"Speakers {Guid.NewGuid():N}";
+        int id = await CreateCategoryAsync(manager, name);
+
+        using HttpResponseMessage edit = await manager.PutAsJsonAsync(
+            $"/categories/{id}", new { name = newName, loanPeriodDays });
+
+        edit.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        ProblemResponse? problem = await edit.Content.ReadFromJsonAsync<ProblemResponse>();
+        problem!.Errors.Should().ContainKey(field);
+
+        List<CategoryResponse>? categories = await manager.GetFromJsonAsync<List<CategoryResponse>>("/categories");
+
+        categories.Should().Contain(new CategoryResponse(id, name, 14));
+    }
+
     private static async Task<int> CreateCategoryAsync(HttpClient manager, string name)
     {
         using HttpResponseMessage creation = await manager.PostAsJsonAsync(
