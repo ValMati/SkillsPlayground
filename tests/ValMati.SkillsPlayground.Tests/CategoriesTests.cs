@@ -160,6 +160,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
             $"/categories/{id}", new { name = newName, loanPeriodDays });
 
         edit.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        edit.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         ProblemResponse? problem = await edit.Content.ReadFromJsonAsync<ProblemResponse>();
         problem!.Errors.Should().ContainKey(field);
 
