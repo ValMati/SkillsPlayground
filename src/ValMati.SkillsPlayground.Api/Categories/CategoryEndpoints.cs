@@ -10,7 +10,13 @@ public static class CategoryEndpoints
     {
         routes.MapPost("/categories", async (CreateCategoryRequest request, LendingDbContext db) =>
         {
-            db.Categories.Add(new Category { Name = request.Name, LoanPeriodDays = request.LoanPeriodDays });
+            Dictionary<string, string[]> errors = Validate(request.Name, request.LoanPeriodDays);
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
+            db.Categories.Add(new Category { Name = request.Name!, LoanPeriodDays = request.LoanPeriodDays });
             await db.SaveChangesAsync();
 
             return Results.Created();
@@ -39,9 +45,26 @@ public static class CategoryEndpoints
         .RequireAuthorization(policy => policy.RequireRole("Manager"));
     }
 
+    private static Dictionary<string, string[]> Validate(string? name, int loanPeriodDays)
+    {
+        Dictionary<string, string[]> errors = [];
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            errors["name"] = ["A name is required."];
+        }
+
+        if (loanPeriodDays < 1)
+        {
+            errors["loanPeriodDays"] = ["The Loan Period must be at least 1 day."];
+        }
+
+        return errors;
+    }
+
     private sealed record EditCategoryRequest(string Name, int LoanPeriodDays);
 
-    private sealed record CreateCategoryRequest(string Name, int LoanPeriodDays);
+    private sealed record CreateCategoryRequest(string? Name, int LoanPeriodDays);
 
     private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
 }

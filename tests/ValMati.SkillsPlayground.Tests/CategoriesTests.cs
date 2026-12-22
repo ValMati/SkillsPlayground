@@ -125,6 +125,24 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         edit.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
+    [Theory]
+    [InlineData(null, 14, "name")]
+    [InlineData("  ", 14, "name")]
+    [InlineData("Headphones", 0, "loanPeriodDays")]
+    [InlineData("Headphones", -1, "loanPeriodDays")]
+    public async Task CreateCategoryShouldBeInvalidWhenInputBreaksAFieldRule(
+        string? name, int loanPeriodDays, string field)
+    {
+        using HttpClient manager = api.CreateManagerClient();
+
+        using HttpResponseMessage creation = await manager.PostAsJsonAsync("/categories", new { name, loanPeriodDays });
+
+        creation.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        creation.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        ProblemResponse? problem = await creation.Content.ReadFromJsonAsync<ProblemResponse>();
+        problem!.Errors.Should().ContainKey(field);
+    }
+
     private static async Task<int> CreateCategoryAsync(HttpClient manager, string name)
     {
         using HttpResponseMessage creation = await manager.PostAsJsonAsync(
@@ -137,4 +155,6 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
+
+    private sealed record ProblemResponse(Dictionary<string, string[]>? Errors);
 }
