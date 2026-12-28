@@ -172,6 +172,23 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         item!.Copies.Select(copy => copy.Identifier).Should().BeEquivalentTo(first, second);
     }
 
+    [Fact]
+    public async Task AddCopyShouldBeForbiddenWhenCallerIsNotManager()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        using HttpClient user = api.CreateUserClient();
+        int id = await CreateItemAsync(manager);
+
+        using HttpResponseMessage addition = await user.PostAsJsonAsync(
+            $"/items/{id}/copies", new { identifier = $"PX-{Guid.NewGuid():N}" });
+
+        await ShouldBeProblemAsync(addition, HttpStatusCode.Forbidden);
+
+        ItemDetailsResponse? item = await user.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+
+        item!.Copies.Should().BeEmpty();
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";

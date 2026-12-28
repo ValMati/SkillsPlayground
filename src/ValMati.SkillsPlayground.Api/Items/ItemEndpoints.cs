@@ -70,7 +70,7 @@ public static class ItemEndpoints
 
             return Results.Created();
         })
-        .RequireAuthorization();
+        .RequireAuthorization(policy => policy.RequireRole("Manager"));
     }
 
     private static async Task<Dictionary<string, string[]>> ValidateAsync(
