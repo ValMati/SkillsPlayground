@@ -76,6 +76,26 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await ShouldBeInvalidAsync(creation, "categoryId");
     }
 
+    [Fact]
+    public async Task EditItemShouldChangeNameAndCategoryWhenCallerIsManager()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        using HttpClient user = api.CreateUserClient();
+        int id = await CreateItemAsync(manager);
+        CategoryResponse newCategory = await CreateCategoryAsync(manager);
+        string newName = $"Pixel 9 {Guid.NewGuid():N}";
+
+        using HttpResponseMessage edit = await manager.PutAsJsonAsync(
+            $"/items/{id}", new { name = newName, categoryId = newCategory.Id });
+
+        edit.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        List<ItemResponse>? items = await user.GetFromJsonAsync<List<ItemResponse>>("/items");
+
+        items.Should().ContainSingle(listed => listed.Id == id)
+            .Which.Should().Be(new ItemResponse(id, newName, newCategory));
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";
@@ -87,6 +107,20 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         List<CategoryResponse>? categories = await manager.GetFromJsonAsync<List<CategoryResponse>>("/categories");
 
         return categories!.Single(listed => listed.Name == name);
+    }
+
+    private static async Task<int> CreateItemAsync(HttpClient manager)
+    {
+        CategoryResponse category = await CreateCategoryAsync(manager);
+        string name = $"Pixel 8 {Guid.NewGuid():N}";
+
+        using HttpResponseMessage creation = await manager.PostAsJsonAsync(
+            "/items", new { name, categoryId = category.Id });
+        creation.EnsureSuccessStatusCode();
+
+        List<ItemResponse>? items = await manager.GetFromJsonAsync<List<ItemResponse>>("/items");
+
+        return items!.Single(listed => listed.Name == name).Id;
     }
 
     private static async Task ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status)

@@ -23,7 +23,18 @@ public static class ItemEndpoints
         })
         .RequireAuthorization(policy => policy.RequireRole("Manager"));
 
-        routes.MapGet("/items", async (LendingDbContext db) => await db.Items
+        routes.MapPut("/items/{id:int}", async (int id, EditItemRequest request, LendingDbContext db) =>
+        {
+            Item item = await db.Items.SingleAsync(item => item.Id == id);
+            item.Name = request.Name!;
+            item.CategoryId = request.CategoryId;
+            await db.SaveChangesAsync();
+
+            return Results.NoContent();
+        })
+        .RequireAuthorization();
+
+        routes.MapGet("/items",async (LendingDbContext db) => await db.Items
             .Select(item => new ItemResponse(
                 item.Id,
                 item.Name,
@@ -54,6 +65,8 @@ public static class ItemEndpoints
 
         return errors;
     }
+
+    private sealed record EditItemRequest(string? Name, int CategoryId);
 
     private sealed record CreateItemRequest(string? Name, int CategoryId);
 
