@@ -6,6 +6,9 @@ using AwesomeAssertions;
 
 using ValMati.SkillsPlayground.Tests.Infrastructure;
 
+using static ValMati.SkillsPlayground.Tests.Infrastructure.CategoryRequests;
+using static ValMati.SkillsPlayground.Tests.Infrastructure.ProblemAssertions;
+
 namespace ValMati.SkillsPlayground.Tests;
 
 public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
@@ -50,7 +53,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         using HttpClient manager = api.CreateManagerClient();
         using HttpClient user = api.CreateUserClient();
         string newName = $"Novels {Guid.NewGuid():N}";
-        int id = await CreateCategoryAsync(manager, $"Books {Guid.NewGuid():N}");
+        int id = (await CreateCategoryAsync(manager, $"Books {Guid.NewGuid():N}")).Id;
 
         using HttpResponseMessage edit = await manager.PutAsJsonAsync(
             $"/categories/{id}", new { name = newName, loanPeriodDays = 30 });
@@ -70,7 +73,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
         using HttpClient manager = api.CreateManagerClient();
         using HttpClient user = api.CreateUserClient();
         string name = $"Tablets {Guid.NewGuid():N}";
-        int id = await CreateCategoryAsync(manager, name);
+        int id = (await CreateCategoryAsync(manager, name)).Id;
 
         using HttpResponseMessage edit = await user.PutAsJsonAsync(
             $"/categories/{id}", new { name = "Changed", loanPeriodDays = 30 });
@@ -139,10 +142,7 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         using HttpResponseMessage creation = await manager.PostAsJsonAsync("/categories", new { name, loanPeriodDays });
 
-        creation.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        creation.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
-        ProblemResponse? problem = await creation.Content.ReadFromJsonAsync<ProblemResponse>();
-        problem!.Errors.Should().ContainKey(field);
+        await ShouldBeInvalidAsync(creation, field);
     }
 
     [Theory]
@@ -156,15 +156,12 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
     {
         using HttpClient manager = api.CreateManagerClient();
         string name = $"Speakers {Guid.NewGuid():N}";
-        int id = await CreateCategoryAsync(manager, name);
+        int id = (await CreateCategoryAsync(manager, name)).Id;
 
         using HttpResponseMessage edit = await manager.PutAsJsonAsync(
             $"/categories/{id}", new { name = newName, loanPeriodDays });
 
-        edit.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        edit.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
-        ProblemResponse? problem = await edit.Content.ReadFromJsonAsync<ProblemResponse>();
-        problem!.Errors.Should().ContainKey(field);
+        await ShouldBeInvalidAsync(edit, field);
 
         List<CategoryResponse>? categories = await manager.GetFromJsonAsync<List<CategoryResponse>>("/categories");
 
@@ -181,27 +178,4 @@ public sealed class CategoriesTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         await ShouldBeProblemAsync(creation, HttpStatusCode.BadRequest);
     }
-
-    private static async Task ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status)
-    {
-        response.StatusCode.Should().Be(status);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
-        ProblemResponse? problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
-        problem!.Status.Should().Be((int)status);
-    }
-
-    private static async Task<int> CreateCategoryAsync(HttpClient manager, string name)
-    {
-        using HttpResponseMessage creation = await manager.PostAsJsonAsync(
-            "/categories", new { name, loanPeriodDays = 14 });
-        creation.EnsureSuccessStatusCode();
-
-        List<CategoryResponse>? categories = await manager.GetFromJsonAsync<List<CategoryResponse>>("/categories");
-
-        return categories!.Single(listed => listed.Name == name).Id;
-    }
-
-    private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
-
-    private sealed record ProblemResponse(int Status, Dictionary<string, string[]>? Errors);
 }

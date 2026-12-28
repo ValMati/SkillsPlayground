@@ -5,6 +5,9 @@ using AwesomeAssertions;
 
 using ValMati.SkillsPlayground.Tests.Infrastructure;
 
+using static ValMati.SkillsPlayground.Tests.Infrastructure.CategoryRequests;
+using static ValMati.SkillsPlayground.Tests.Infrastructure.ProblemAssertions;
+
 namespace ValMati.SkillsPlayground.Tests;
 
 public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
@@ -322,19 +325,6 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await ShouldBeProblemAsync(addition, HttpStatusCode.Unauthorized);
     }
 
-    private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
-    {
-        string name = $"Phones {Guid.NewGuid():N}";
-
-        using HttpResponseMessage creation = await manager.PostAsJsonAsync(
-            "/categories", new { name, loanPeriodDays = 14 });
-        creation.EnsureSuccessStatusCode();
-
-        List<CategoryResponse>? categories = await manager.GetFromJsonAsync<List<CategoryResponse>>("/categories");
-
-        return categories!.Single(listed => listed.Name == name);
-    }
-
     private static async Task<int> CreateItemAsync(HttpClient manager)
     {
         CategoryResponse category = await CreateCategoryAsync(manager);
@@ -348,29 +338,6 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         return items!.Single(listed => listed.Name == name).Id;
     }
-
-    private static async Task<ProblemResponse> ShouldBeProblemAsync(
-        HttpResponseMessage response, HttpStatusCode status)
-    {
-        response.StatusCode.Should().Be(status);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
-        ProblemResponse? problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
-        problem!.Status.Should().Be((int)status);
-
-        return problem;
-    }
-
-    private static async Task ShouldBeInvalidAsync(HttpResponseMessage response, string field)
-    {
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
-        ProblemResponse? problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
-        problem!.Errors.Should().ContainKey(field);
-    }
-
-    private sealed record ProblemResponse(int Status, string? Type, Dictionary<string, string[]>? Errors);
-
-    private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
 
     private sealed record ItemResponse(int Id, string Name, CategoryResponse Category);
 
