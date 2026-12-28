@@ -232,17 +232,35 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Fact]
-    public async Task AddCopyShouldBeInvalidWhenIdentifierIsTooLong()
+    public async Task AddCopyShouldShowItOnTheItemWhenIdentifierHasTheMaximumLength()
     {
         using HttpClient manager = api.CreateManagerClient();
         int id = await CreateItemAsync(manager);
+        string identifier = Guid.NewGuid().ToString("N").PadRight(100, 'x');
 
-        // Random, so that the database cannot compress it to fit in an index.
-        string identifier = string.Concat(Enumerable.Range(0, 200).Select(_ => Guid.NewGuid().ToString("N")));
+        using HttpResponseMessage addition = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
+
+        addition.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        ItemDetailsResponse? item = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+
+        item!.Copies.Select(copy => copy.Identifier).Should().Equal(identifier);
+    }
+
+    [Fact]
+    public async Task AddCopyShouldBeInvalidWhenIdentifierIsOverTheMaximumLength()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        int id = await CreateItemAsync(manager);
+        string identifier = Guid.NewGuid().ToString("N").PadRight(101, 'x');
 
         using HttpResponseMessage addition = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
 
         await ShouldBeInvalidAsync(addition, "identifier");
+
+        ItemDetailsResponse? item = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+
+        item!.Copies.Should().BeEmpty();
     }
 
     [Fact]
