@@ -52,6 +52,25 @@ public static class ItemEndpoints
                 new ItemCategoryResponse(item.Category!.Id, item.Category.Name, item.Category.LoanPeriodDays)))
             .ToListAsync())
         .RequireAuthorization();
+
+        routes.MapGet("/items/{id:int}", async (int id, LendingDbContext db) => await db.Items
+            .Where(item => item.Id == id)
+            .Select(item => new ItemDetailsResponse(
+                item.Id,
+                item.Name,
+                new ItemCategoryResponse(item.Category!.Id, item.Category.Name, item.Category.LoanPeriodDays),
+                item.Copies.Select(copy => new CopyResponse(copy.Id, copy.Identifier)).ToList()))
+            .SingleAsync())
+        .RequireAuthorization();
+
+        routes.MapPost("/items/{id:int}/copies", async (int id, AddCopyRequest request, LendingDbContext db) =>
+        {
+            db.Copies.Add(new Copy { ItemId = id, Identifier = request.Identifier! });
+            await db.SaveChangesAsync();
+
+            return Results.Created();
+        })
+        .RequireAuthorization();
     }
 
     private static async Task<Dictionary<string, string[]>> ValidateAsync(
@@ -76,6 +95,13 @@ public static class ItemEndpoints
 
         return errors;
     }
+
+    private sealed record AddCopyRequest(string? Identifier);
+
+    private sealed record ItemDetailsResponse(
+        int Id, string Name, ItemCategoryResponse Category, List<CopyResponse> Copies);
+
+    private sealed record CopyResponse(int Id, string Identifier);
 
     private sealed record EditItemRequest(string? Name, int CategoryId);
 

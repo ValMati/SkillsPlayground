@@ -15,7 +15,7 @@ partial class LendingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228094948_CreateItems";
+    public override string LastMigrationId => "20261228095413_CreateCopies";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -46,6 +46,28 @@ partial class LendingDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Categories");
             });
 
+        modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Copy", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Identifier")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ItemId");
+
+                b.ToTable("Copies");
+            });
+
         modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Item", b =>
             {
                 var id = b.Property<int>("Id")
@@ -68,6 +90,15 @@ partial class LendingDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Items");
             });
 
+        modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Copy", b =>
+            {
+                b.HasOne("ValMati.SkillsPlayground.Api.Items.Item", null)
+                    .WithMany("Copies")
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Item", b =>
             {
                 b.HasOne("ValMati.SkillsPlayground.Api.Categories.Category", "Category")
@@ -77,6 +108,11 @@ partial class LendingDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Category");
+            });
+
+        modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Item", b =>
+            {
+                b.Navigation("Copies");
             });
 #pragma warning restore 612, 618
     }

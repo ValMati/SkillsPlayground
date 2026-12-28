@@ -150,6 +150,28 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         items.Should().Contain(before);
     }
 
+    [Fact]
+    public async Task AddCopyShouldShowItOnTheItemWhenCallerIsManager()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        using HttpClient user = api.CreateUserClient();
+        int id = await CreateItemAsync(manager);
+        string first = $"PX-{Guid.NewGuid():N}";
+        string second = $"PX-{Guid.NewGuid():N}";
+
+        using HttpResponseMessage firstAddition = await manager.PostAsJsonAsync(
+            $"/items/{id}/copies", new { identifier = first });
+        using HttpResponseMessage secondAddition = await manager.PostAsJsonAsync(
+            $"/items/{id}/copies", new { identifier = second });
+
+        firstAddition.StatusCode.Should().Be(HttpStatusCode.Created);
+        secondAddition.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        ItemDetailsResponse? item = await user.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+
+        item!.Copies.Select(copy => copy.Identifier).Should().BeEquivalentTo(first, second);
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";
@@ -198,4 +220,9 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
     private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
 
     private sealed record ItemResponse(int Id, string Name, CategoryResponse Category);
+
+    private sealed record ItemDetailsResponse(
+        int Id, string Name, CategoryResponse Category, List<CopyResponse> Copies);
+
+    private sealed record CopyResponse(int Id, string Identifier);
 }

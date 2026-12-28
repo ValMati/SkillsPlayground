@@ -10,4 +10,6 @@ public sealed class LendingDbContext(DbContextOptions<LendingDbContext> options)
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<Item> Items => Set<Item>();
+
+    public DbSet<Copy> Copies => Set<Copy>();
 }

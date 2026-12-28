@@ -14,4 +14,6 @@ public sealed class Item
     public required int CategoryId { get; set; }
 
     public Category? Category { get; set; }
+
+    public List<Copy> Copies { get; } = [];
 }
