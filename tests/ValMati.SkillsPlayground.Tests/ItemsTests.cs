@@ -272,6 +272,34 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         other!.Copies.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("px 1-")]
+    [InlineData("PX 1-")]
+    [InlineData("Px1-")]
+    [InlineData("  Px 1-")]
+    [InlineData("P x  1 -")]
+    [InlineData("Px\t1-")]
+    [InlineData("Px\u00a01-")]
+    public async Task AddCopyShouldBeRefusedWhenIdentifierDiffersOnlyInSpacesOrCase(string prefix)
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        int id = await CreateItemAsync(manager);
+        string suffix = Guid.NewGuid().ToString("N");
+        string identifier = $"Px 1-{suffix}";
+        using HttpResponseMessage first = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
+        first.EnsureSuccessStatusCode();
+
+        using HttpResponseMessage second = await manager.PostAsJsonAsync(
+            $"/items/{id}/copies", new { identifier = prefix + suffix });
+
+        ProblemResponse problem = await ShouldBeProblemAsync(second, HttpStatusCode.Conflict);
+        problem.Type.Should().Be("urn:lending:rule:copy-identifier-in-use");
+
+        ItemDetailsResponse? item = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+
+        item!.Copies.Select(copy => copy.Identifier).Should().Equal(identifier);
+    }
+
     [Fact]
     public async Task ListItemsShouldBeUnauthorizedWhenCallerIsUnknown()
     {
