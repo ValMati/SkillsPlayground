@@ -96,6 +96,24 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
             .Which.Should().Be(new ItemResponse(id, newName, newCategory));
     }
 
+    [Fact]
+    public async Task EditItemShouldBeForbiddenWhenCallerIsNotManager()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        using HttpClient user = api.CreateUserClient();
+        int id = await CreateItemAsync(manager);
+        ItemResponse before = (await user.GetFromJsonAsync<List<ItemResponse>>("/items"))!.Single(item => item.Id == id);
+
+        using HttpResponseMessage edit = await user.PutAsJsonAsync(
+            $"/items/{id}", new { name = "Changed", categoryId = before.Category.Id });
+
+        await ShouldBeProblemAsync(edit, HttpStatusCode.Forbidden);
+
+        List<ItemResponse>? items = await user.GetFromJsonAsync<List<ItemResponse>>("/items");
+
+        items.Should().Contain(before);
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";

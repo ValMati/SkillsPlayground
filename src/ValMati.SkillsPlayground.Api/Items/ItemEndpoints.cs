@@ -32,7 +32,7 @@ public static class ItemEndpoints
 
             return Results.NoContent();
         })
-        .RequireAuthorization();
+        .RequireAuthorization(policy => policy.RequireRole("Manager"));
 
         routes.MapGet("/items",async (LendingDbContext db) => await db.Items
             .Select(item => new ItemResponse(
