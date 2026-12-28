@@ -9,7 +9,7 @@ namespace ValMati.SkillsPlayground.Api.Items;
 
 public static class ItemEndpoints
 {
-    // Far longer than any label, and short enough for the database to index.
+    // Decided limit (see Identifier in GLOSSARY.md): far longer than any label, and short enough to index.
     private const int MaxIdentifierLength = 100;
 
     public static void MapItemEndpoints(this IEndpointRouteBuilder routes)
