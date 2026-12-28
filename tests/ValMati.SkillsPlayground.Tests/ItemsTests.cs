@@ -269,23 +269,57 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         other!.Copies.Should().BeEmpty();
     }
 
-    [Theory]
-    [InlineData("GET", "/items")]
-    [InlineData("GET", "/items/1")]
-    [InlineData("POST", "/items")]
-    [InlineData("PUT", "/items/1")]
-    [InlineData("POST", "/items/1/copies")]
-    public async Task ItemRequestsShouldBeUnauthorizedWhenCallerIsUnknown(string method, string path)
+    [Fact]
+    public async Task ListItemsShouldBeUnauthorizedWhenCallerIsUnknown()
     {
         using HttpClient anonymous = api.CreateAnonymousClient();
-        using HttpRequestMessage request = new(new HttpMethod(method), path)
-        {
-            Content = JsonContent.Create(new { name = "Pixel 8", categoryId = 1, identifier = "PX-1" }),
-        };
 
-        using HttpResponseMessage response = await anonymous.SendAsync(request);
+        using HttpResponseMessage listing = await anonymous.GetAsync("/items");
 
-        await ShouldBeProblemAsync(response, HttpStatusCode.Unauthorized);
+        await ShouldBeProblemAsync(listing, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task GetItemShouldBeUnauthorizedWhenCallerIsUnknown()
+    {
+        using HttpClient anonymous = api.CreateAnonymousClient();
+
+        using HttpResponseMessage lookup = await anonymous.GetAsync("/items/1");
+
+        await ShouldBeProblemAsync(lookup, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task CreateItemShouldBeUnauthorizedWhenCallerIsUnknown()
+    {
+        using HttpClient anonymous = api.CreateAnonymousClient();
+
+        using HttpResponseMessage creation = await anonymous.PostAsJsonAsync(
+            "/items", new { name = "Pixel 8", categoryId = 1 });
+
+        await ShouldBeProblemAsync(creation, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task EditItemShouldBeUnauthorizedWhenCallerIsUnknown()
+    {
+        using HttpClient anonymous = api.CreateAnonymousClient();
+
+        using HttpResponseMessage edit = await anonymous.PutAsJsonAsync(
+            "/items/1", new { name = "Pixel 8", categoryId = 1 });
+
+        await ShouldBeProblemAsync(edit, HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task AddCopyShouldBeUnauthorizedWhenCallerIsUnknown()
+    {
+        using HttpClient anonymous = api.CreateAnonymousClient();
+
+        using HttpResponseMessage addition = await anonymous.PostAsJsonAsync(
+            "/items/1/copies", new { identifier = "PX-1" });
+
+        await ShouldBeProblemAsync(addition, HttpStatusCode.Unauthorized);
     }
 
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
