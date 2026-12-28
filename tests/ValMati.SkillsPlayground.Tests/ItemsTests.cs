@@ -46,6 +46,36 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         items.Should().NotContain(listed => listed.Name == name);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("Pix\u0000el")]
+    public async Task CreateItemShouldBeInvalidWhenNameBreaksAFieldRule(string? name)
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        CategoryResponse category = await CreateCategoryAsync(manager);
+
+        using HttpResponseMessage creation = await manager.PostAsJsonAsync(
+            "/items", new { name, categoryId = category.Id });
+
+        await ShouldBeInvalidAsync(creation, "name");
+
+        List<ItemResponse>? items = await manager.GetFromJsonAsync<List<ItemResponse>>("/items");
+
+        items.Should().NotContain(listed => listed.Category.Id == category.Id);
+    }
+
+    [Fact]
+    public async Task CreateItemShouldBeInvalidWhenCategoryDoesNotExist()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+
+        using HttpResponseMessage creation = await manager.PostAsJsonAsync(
+            "/items", new { name = "Pixel 8", categoryId = int.MaxValue });
+
+        await ShouldBeInvalidAsync(creation, "categoryId");
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";
@@ -65,6 +95,14 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         ProblemResponse? problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
         problem!.Status.Should().Be((int)status);
+    }
+
+    private static async Task ShouldBeInvalidAsync(HttpResponseMessage response, string field)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        ProblemResponse? problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
+        problem!.Errors.Should().ContainKey(field);
     }
 
     private sealed record ProblemResponse(int Status, string? Type, Dictionary<string, string[]>? Errors);

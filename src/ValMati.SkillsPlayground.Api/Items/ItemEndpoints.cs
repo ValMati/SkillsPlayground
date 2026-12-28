@@ -10,6 +10,12 @@ public static class ItemEndpoints
     {
         routes.MapPost("/items", async (CreateItemRequest request, LendingDbContext db) =>
         {
+            Dictionary<string, string[]> errors = await ValidateAsync(request.Name, request.CategoryId, db);
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
             db.Items.Add(new Item { Name = request.Name!, CategoryId = request.CategoryId });
             await db.SaveChangesAsync();
 
@@ -24,6 +30,29 @@ public static class ItemEndpoints
                 new ItemCategoryResponse(item.Category!.Id, item.Category.Name, item.Category.LoanPeriodDays)))
             .ToListAsync())
         .RequireAuthorization();
+    }
+
+    private static async Task<Dictionary<string, string[]>> ValidateAsync(
+        string? name, int categoryId, LendingDbContext db)
+    {
+        Dictionary<string, string[]> errors = [];
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            errors["name"] = ["A name is required."];
+        }
+        else if (name.Contains('\0'))
+        {
+            // PostgreSQL cannot store this character in text.
+            errors["name"] = ["The name cannot contain the null character."];
+        }
+
+        if (!await db.Categories.AnyAsync(category => category.Id == categoryId))
+        {
+            errors["categoryId"] = ["The Category does not exist."];
+        }
+
+        return errors;
     }
 
     private sealed record CreateItemRequest(string? Name, int CategoryId);
