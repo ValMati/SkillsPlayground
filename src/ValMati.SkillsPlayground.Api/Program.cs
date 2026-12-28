@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ValMati.SkillsPlayground.Api.Authentication;
 using ValMati.SkillsPlayground.Api.Categories;
 using ValMati.SkillsPlayground.Api.Data;
+using ValMati.SkillsPlayground.Api.Items;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +40,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapCategoryEndpoints();
+app.MapItemEndpoints();
 
 app.Run();
 
