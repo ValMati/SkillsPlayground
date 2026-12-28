@@ -210,6 +210,38 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await ShouldBeProblemAsync(lookup, HttpStatusCode.NotFound);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    [InlineData("PX\u00001")]
+    public async Task AddCopyShouldBeInvalidWhenIdentifierBreaksAFieldRule(string? identifier)
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        int id = await CreateItemAsync(manager);
+
+        using HttpResponseMessage addition = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
+
+        await ShouldBeInvalidAsync(addition, "identifier");
+
+        ItemDetailsResponse? item = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+
+        item!.Copies.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AddCopyShouldBeInvalidWhenIdentifierIsTooLong()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        int id = await CreateItemAsync(manager);
+
+        // Random, so that the database cannot compress it to fit in an index.
+        string identifier = string.Concat(Enumerable.Range(0, 200).Select(_ => Guid.NewGuid().ToString("N")));
+
+        using HttpResponseMessage addition = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
+
+        await ShouldBeInvalidAsync(addition, "identifier");
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";

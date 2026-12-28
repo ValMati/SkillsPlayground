@@ -6,6 +6,9 @@ namespace ValMati.SkillsPlayground.Api.Items;
 
 public static class ItemEndpoints
 {
+    // Far longer than any label, and short enough for the database to index.
+    private const int MaxIdentifierLength = 100;
+
     public static void MapItemEndpoints(this IEndpointRouteBuilder routes)
     {
         routes.MapPost("/items", async (CreateItemRequest request, LendingDbContext db) =>
@@ -70,6 +73,12 @@ public static class ItemEndpoints
 
         routes.MapPost("/items/{id:int}/copies", async (int id, AddCopyRequest request, LendingDbContext db) =>
         {
+            Dictionary<string, string[]> errors = ValidateIdentifier(request.Identifier);
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
             if (!await db.Items.AnyAsync(item => item.Id == id))
             {
                 return Results.NotFound();
@@ -101,6 +110,27 @@ public static class ItemEndpoints
         if (!await db.Categories.AnyAsync(category => category.Id == categoryId))
         {
             errors["categoryId"] = ["The Category does not exist."];
+        }
+
+        return errors;
+    }
+
+    private static Dictionary<string, string[]> ValidateIdentifier(string? identifier)
+    {
+        Dictionary<string, string[]> errors = [];
+
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            errors["identifier"] = ["An identifier is required."];
+        }
+        else if (identifier.Contains('\0'))
+        {
+            // PostgreSQL cannot store this character in text.
+            errors["identifier"] = ["The identifier cannot contain the null character."];
+        }
+        else if (identifier.Length > MaxIdentifierLength)
+        {
+            errors["identifier"] = [$"The identifier cannot be longer than {MaxIdentifierLength} characters."];
         }
 
         return errors;
