@@ -28,6 +28,24 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         item.Category.Should().Be(category);
     }
 
+    [Fact]
+    public async Task CreateItemShouldBeForbiddenWhenCallerIsNotManager()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        using HttpClient user = api.CreateUserClient();
+        CategoryResponse category = await CreateCategoryAsync(manager);
+        string name = $"Pixel 8 {Guid.NewGuid():N}";
+
+        using HttpResponseMessage creation = await user.PostAsJsonAsync(
+            "/items", new { name, categoryId = category.Id });
+
+        await ShouldBeProblemAsync(creation, HttpStatusCode.Forbidden);
+
+        List<ItemResponse>? items = await user.GetFromJsonAsync<List<ItemResponse>>("/items");
+
+        items.Should().NotContain(listed => listed.Name == name);
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";
@@ -40,6 +58,16 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         return categories!.Single(listed => listed.Name == name);
     }
+
+    private static async Task ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status)
+    {
+        response.StatusCode.Should().Be(status);
+        response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        ProblemResponse? problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
+        problem!.Status.Should().Be((int)status);
+    }
+
+    private sealed record ProblemResponse(int Status, string? Type, Dictionary<string, string[]>? Errors);
 
     private sealed record CategoryResponse(int Id, string Name, int LoanPeriodDays);
 

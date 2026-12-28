@@ -15,7 +15,7 @@ public static class ItemEndpoints
 
             return Results.Created();
         })
-        .RequireAuthorization();
+        .RequireAuthorization(policy => policy.RequireRole("Manager"));
 
         routes.MapGet("/items", async (LendingDbContext db) => await db.Items
             .Select(item => new ItemResponse(
