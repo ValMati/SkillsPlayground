@@ -126,6 +126,30 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await ShouldBeProblemAsync(edit, HttpStatusCode.NotFound);
     }
 
+    [Theory]
+    [InlineData(null, true, "name")]
+    [InlineData("  ", true, "name")]
+    [InlineData("Pix\u0000el", true, "name")]
+    [InlineData("Pixel 9", false, "categoryId")]
+    public async Task EditItemShouldBeInvalidWhenInputBreaksAFieldRule(
+        string? newName, bool categoryExists, string field)
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        int id = await CreateItemAsync(manager);
+        ItemResponse before = (await manager.GetFromJsonAsync<List<ItemResponse>>("/items"))!
+            .Single(item => item.Id == id);
+        int categoryId = categoryExists ? before.Category.Id : int.MaxValue;
+
+        using HttpResponseMessage edit = await manager.PutAsJsonAsync(
+            $"/items/{id}", new { name = newName, categoryId });
+
+        await ShouldBeInvalidAsync(edit, field);
+
+        List<ItemResponse>? items = await manager.GetFromJsonAsync<List<ItemResponse>>("/items");
+
+        items.Should().Contain(before);
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";

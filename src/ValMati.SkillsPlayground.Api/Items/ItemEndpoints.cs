@@ -25,6 +25,12 @@ public static class ItemEndpoints
 
         routes.MapPut("/items/{id:int}", async (int id, EditItemRequest request, LendingDbContext db) =>
         {
+            Dictionary<string, string[]> errors = await ValidateAsync(request.Name, request.CategoryId, db);
+            if (errors.Count > 0)
+            {
+                return Results.ValidationProblem(errors);
+            }
+
             Item? item = await db.Items.FindAsync(id);
             if (item is null)
             {
