@@ -25,7 +25,12 @@ public static class ItemEndpoints
 
         routes.MapPut("/items/{id:int}", async (int id, EditItemRequest request, LendingDbContext db) =>
         {
-            Item item = await db.Items.SingleAsync(item => item.Id == id);
+            Item? item = await db.Items.FindAsync(id);
+            if (item is null)
+            {
+                return Results.NotFound();
+            }
+
             item.Name = request.Name!;
             item.CategoryId = request.CategoryId;
             await db.SaveChangesAsync();
@@ -34,7 +39,7 @@ public static class ItemEndpoints
         })
         .RequireAuthorization(policy => policy.RequireRole("Manager"));
 
-        routes.MapGet("/items",async (LendingDbContext db) => await db.Items
+        routes.MapGet("/items", async (LendingDbContext db) => await db.Items
             .Select(item => new ItemResponse(
                 item.Id,
                 item.Name,

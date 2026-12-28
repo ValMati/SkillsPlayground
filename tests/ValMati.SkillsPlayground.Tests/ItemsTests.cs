@@ -114,6 +114,18 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         items.Should().Contain(before);
     }
 
+    [Fact]
+    public async Task EditItemShouldBeNotFoundWhenItemDoesNotExist()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        CategoryResponse category = await CreateCategoryAsync(manager);
+
+        using HttpResponseMessage edit = await manager.PutAsJsonAsync(
+            $"/items/{int.MaxValue}", new { name = "Pixel 8", categoryId = category.Id });
+
+        await ShouldBeProblemAsync(edit, HttpStatusCode.NotFound);
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";
