@@ -15,7 +15,7 @@ partial class LendingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222085925_CreateCategories";
+    public override string LastMigrationId => "20261228103300_IgnoreSpacesAndCaseInCopyIdentifiers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -44,6 +44,82 @@ partial class LendingDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Categories");
+            });
+
+        modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Copy", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<string>("Identifier")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("ItemId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("NormalizedIdentifier")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ItemId");
+
+                b.HasIndex("NormalizedIdentifier")
+                    .IsUnique();
+
+                b.ToTable("Copies");
+            });
+
+        modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Item", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CategoryId");
+
+                b.ToTable("Items");
+            });
+
+        modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Copy", b =>
+            {
+                b.HasOne("ValMati.SkillsPlayground.Api.Items.Item", null)
+                    .WithMany("Copies")
+                    .HasForeignKey("ItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Item", b =>
+            {
+                b.HasOne("ValMati.SkillsPlayground.Api.Categories.Category", "Category")
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Category");
+            });
+
+        modelBuilder.Entity("ValMati.SkillsPlayground.Api.Items.Item", b =>
+            {
+                b.Navigation("Copies");
             });
 #pragma warning restore 612, 618
     }

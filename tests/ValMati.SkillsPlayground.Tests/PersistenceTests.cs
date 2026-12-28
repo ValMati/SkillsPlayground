@@ -28,6 +28,4 @@ public sealed class PersistenceTests(ApiFixture api) : IClassFixture<ApiFixture>
 
         categories.Should().ContainSingle(listed => listed.Name == name && listed.LoanPeriodDays == 14);
     }
-
-    private sealed record CategoryResponse(string Name, int LoanPeriodDays);
 }

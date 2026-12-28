@@ -12,6 +12,10 @@ _Avoid_: Product, asset, resource
 One physical, individually identifiable unit of an Item. A Loan records which Copy was handed over. Spanish: _ejemplar_.
 _Avoid_: Unit, device, instance
 
+**Identifier**:
+The text a Manager gives a Copy to tell it apart from every other Copy, of the same Item or any other, such as what is written on its label. It is kept without leading or trailing spaces and with single spaces inside; kept like that, it is at most 100 characters long. Letter case does not tell two identifiers apart. Spanish: _identificador_.
+_Avoid_: Code, serial number, tag
+
 **Category**:
 A grouping of Items, such as laptops, phones or books, that sets their Loan Period. Spanish: _categoría_.
 _Avoid_: Type, kind, family

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
 using ValMati.SkillsPlayground.Api.Data;
+using ValMati.SkillsPlayground.Api.Validation;
 
 namespace ValMati.SkillsPlayground.Api.Categories;
 
@@ -10,7 +11,7 @@ public static class CategoryEndpoints
     {
         routes.MapPost("/categories", async (CreateCategoryRequest request, LendingDbContext db) =>
         {
-            Dictionary<string, string[]> errors = Validate(request.Name, request.LoanPeriodDays);
+            Dictionary<string, string[]> errors = ValidateCategoryFields(request.Name, request.LoanPeriodDays);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -30,7 +31,7 @@ public static class CategoryEndpoints
 
         routes.MapPut("/categories/{id:int}", async (int id, EditCategoryRequest request, LendingDbContext db) =>
         {
-            Dictionary<string, string[]> errors = Validate(request.Name, request.LoanPeriodDays);
+            Dictionary<string, string[]> errors = ValidateCategoryFields(request.Name, request.LoanPeriodDays);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -51,19 +52,11 @@ public static class CategoryEndpoints
         .RequireAuthorization(policy => policy.RequireRole("Manager"));
     }
 
-    private static Dictionary<string, string[]> Validate(string? name, int loanPeriodDays)
+    private static Dictionary<string, string[]> ValidateCategoryFields(string? name, int loanPeriodDays)
     {
         Dictionary<string, string[]> errors = [];
 
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            errors["name"] = ["A name is required."];
-        }
-        else if (name.Contains('\0'))
-        {
-            // PostgreSQL cannot store this character in text.
-            errors["name"] = ["The name cannot contain the null character."];
-        }
+        errors.CheckRequiredText("name", name, "A name is required.");
 
         if (loanPeriodDays < 1)
         {
