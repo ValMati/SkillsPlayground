@@ -189,6 +189,17 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         item!.Copies.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task AddCopyShouldBeNotFoundWhenItemDoesNotExist()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+
+        using HttpResponseMessage addition = await manager.PostAsJsonAsync(
+            $"/items/{int.MaxValue}/copies", new { identifier = $"PX-{Guid.NewGuid():N}" });
+
+        await ShouldBeProblemAsync(addition, HttpStatusCode.NotFound);
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";

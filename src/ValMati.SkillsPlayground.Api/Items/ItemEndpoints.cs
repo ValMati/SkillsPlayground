@@ -65,6 +65,11 @@ public static class ItemEndpoints
 
         routes.MapPost("/items/{id:int}/copies", async (int id, AddCopyRequest request, LendingDbContext db) =>
         {
+            if (!await db.Items.AnyAsync(item => item.Id == id))
+            {
+                return Results.NotFound();
+            }
+
             db.Copies.Add(new Copy { ItemId = id, Identifier = request.Identifier! });
             await db.SaveChangesAsync();
 
