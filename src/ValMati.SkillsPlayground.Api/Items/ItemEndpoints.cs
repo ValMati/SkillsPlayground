@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 using ValMati.SkillsPlayground.Api.Data;
+using ValMati.SkillsPlayground.Api.Validation;
 
 namespace ValMati.SkillsPlayground.Api.Items;
 
@@ -15,7 +16,7 @@ public static class ItemEndpoints
     {
         routes.MapPost("/items", async (CreateItemRequest request, LendingDbContext db) =>
         {
-            Dictionary<string, string[]> errors = await ValidateAsync(request.Name, request.CategoryId, db);
+            Dictionary<string, string[]> errors = await ValidateItemFieldsAsync(request.Name, request.CategoryId, db);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -30,7 +31,7 @@ public static class ItemEndpoints
 
         routes.MapPut("/items/{id:int}", async (int id, EditItemRequest request, LendingDbContext db) =>
         {
-            Dictionary<string, string[]> errors = await ValidateAsync(request.Name, request.CategoryId, db);
+            Dictionary<string, string[]> errors = await ValidateItemFieldsAsync(request.Name, request.CategoryId, db);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -75,7 +76,7 @@ public static class ItemEndpoints
 
         routes.MapPost("/items/{id:int}/copies", async (int id, AddCopyRequest request, LendingDbContext db) =>
         {
-            Dictionary<string, string[]> errors = ValidateIdentifier(request.Identifier);
+            Dictionary<string, string[]> errors = ValidateCopyIdentifier(request.Identifier);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -107,20 +108,12 @@ public static class ItemEndpoints
         .RequireAuthorization(policy => policy.RequireRole("Manager"));
     }
 
-    private static async Task<Dictionary<string, string[]>> ValidateAsync(
+    private static async Task<Dictionary<string, string[]>> ValidateItemFieldsAsync(
         string? name, int categoryId, LendingDbContext db)
     {
         Dictionary<string, string[]> errors = [];
 
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            errors["name"] = ["A name is required."];
-        }
-        else if (name.Contains('\0'))
-        {
-            // PostgreSQL cannot store this character in text.
-            errors["name"] = ["The name cannot contain the null character."];
-        }
+        errors.CheckRequiredText("name", name, "A name is required.");
 
         if (!await db.Categories.AnyAsync(category => category.Id == categoryId))
         {
@@ -130,23 +123,11 @@ public static class ItemEndpoints
         return errors;
     }
 
-    private static Dictionary<string, string[]> ValidateIdentifier(string? identifier)
+    private static Dictionary<string, string[]> ValidateCopyIdentifier(string? identifier)
     {
         Dictionary<string, string[]> errors = [];
 
-        if (string.IsNullOrWhiteSpace(identifier))
-        {
-            errors["identifier"] = ["An identifier is required."];
-        }
-        else if (identifier.Contains('\0'))
-        {
-            // PostgreSQL cannot store this character in text.
-            errors["identifier"] = ["The identifier cannot contain the null character."];
-        }
-        else if (identifier.Length > MaxIdentifierLength)
-        {
-            errors["identifier"] = [$"The identifier cannot be longer than {MaxIdentifierLength} characters."];
-        }
+        errors.CheckRequiredText("identifier", identifier, "An identifier is required.", MaxIdentifierLength);
 
         return errors;
     }
