@@ -15,7 +15,7 @@ partial class LendingDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228095413_CreateCopies";
+    public override string LastMigrationId => "20261228095701_MakeCopyIdentifiersUnique";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -62,6 +62,9 @@ partial class LendingDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("integer");
 
                 b.HasKey("Id");
+
+                b.HasIndex("Identifier")
+                    .IsUnique();
 
                 b.HasIndex("ItemId");
 

@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 
+using Npgsql;
+
 using ValMati.SkillsPlayground.Api.Data;
 
 namespace ValMati.SkillsPlayground.Api.Items;
@@ -85,7 +87,20 @@ public static class ItemEndpoints
             }
 
             db.Copies.Add(new Copy { ItemId = id, Identifier = request.Identifier! });
-            await db.SaveChangesAsync();
+
+            // The database decides, so that two simultaneous requests cannot both use an identifier.
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException exception)
+                when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+            {
+                return Results.Problem(
+                    detail: "Another Copy already has this identifier.",
+                    statusCode: StatusCodes.Status409Conflict,
+                    type: "urn:lending:rule:copy-identifier-in-use");
+            }
 
             return Results.Created();
         })

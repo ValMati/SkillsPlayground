@@ -242,6 +242,33 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await ShouldBeInvalidAsync(addition, "identifier");
     }
 
+    [Fact]
+    public async Task AddCopyShouldBeRefusedWhenIdentifierIsAlreadyInUse()
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        int id = await CreateItemAsync(manager);
+        int otherId = await CreateItemAsync(manager);
+        string identifier = $"PX-{Guid.NewGuid():N}";
+        using HttpResponseMessage first = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
+        first.EnsureSuccessStatusCode();
+
+        using HttpResponseMessage sameItem = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
+        using HttpResponseMessage otherItem = await manager.PostAsJsonAsync(
+            $"/items/{otherId}/copies", new { identifier });
+
+        foreach (HttpResponseMessage refusal in new[] { sameItem, otherItem })
+        {
+            ProblemResponse problem = await ShouldBeProblemAsync(refusal, HttpStatusCode.Conflict);
+            problem.Type.Should().Be("urn:lending:rule:copy-identifier-in-use");
+        }
+
+        ItemDetailsResponse? item = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+        ItemDetailsResponse? other = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{otherId}");
+
+        item!.Copies.Should().ContainSingle();
+        other!.Copies.Should().BeEmpty();
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";
@@ -269,12 +296,15 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         return items!.Single(listed => listed.Name == name).Id;
     }
 
-    private static async Task ShouldBeProblemAsync(HttpResponseMessage response, HttpStatusCode status)
+    private static async Task<ProblemResponse> ShouldBeProblemAsync(
+        HttpResponseMessage response, HttpStatusCode status)
     {
         response.StatusCode.Should().Be(status);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
         ProblemResponse? problem = await response.Content.ReadFromJsonAsync<ProblemResponse>();
         problem!.Status.Should().Be((int)status);
+
+        return problem;
     }
 
     private static async Task ShouldBeInvalidAsync(HttpResponseMessage response, string field)

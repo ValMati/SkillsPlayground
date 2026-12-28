@@ -12,4 +12,10 @@ public sealed class LendingDbContext(DbContextOptions<LendingDbContext> options)
     public DbSet<Item> Items => Set<Item>();
 
     public DbSet<Copy> Copies => Set<Copy>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // Across all Items: the identifier tells a Copy apart from every other one.
+        modelBuilder.Entity<Copy>().HasIndex(copy => copy.Identifier).IsUnique();
+    }
 }
