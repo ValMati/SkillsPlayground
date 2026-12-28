@@ -53,14 +53,19 @@ public static class ItemEndpoints
             .ToListAsync())
         .RequireAuthorization();
 
-        routes.MapGet("/items/{id:int}", async (int id, LendingDbContext db) => await db.Items
-            .Where(item => item.Id == id)
-            .Select(item => new ItemDetailsResponse(
-                item.Id,
-                item.Name,
-                new ItemCategoryResponse(item.Category!.Id, item.Category.Name, item.Category.LoanPeriodDays),
-                item.Copies.Select(copy => new CopyResponse(copy.Id, copy.Identifier)).ToList()))
-            .SingleAsync())
+        routes.MapGet("/items/{id:int}", async (int id, LendingDbContext db) =>
+        {
+            ItemDetailsResponse? found = await db.Items
+                .Where(item => item.Id == id)
+                .Select(item => new ItemDetailsResponse(
+                    item.Id,
+                    item.Name,
+                    new ItemCategoryResponse(item.Category!.Id, item.Category.Name, item.Category.LoanPeriodDays),
+                    item.Copies.Select(copy => new CopyResponse(copy.Id, copy.Identifier)).ToList()))
+                .SingleOrDefaultAsync();
+
+            return found is null ? Results.NotFound() : Results.Ok(found);
+        })
         .RequireAuthorization();
 
         routes.MapPost("/items/{id:int}/copies", async (int id, AddCopyRequest request, LendingDbContext db) =>

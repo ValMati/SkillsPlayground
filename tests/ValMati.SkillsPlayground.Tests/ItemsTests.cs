@@ -200,6 +200,16 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         await ShouldBeProblemAsync(addition, HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task GetItemShouldBeNotFoundWhenItemDoesNotExist()
+    {
+        using HttpClient user = api.CreateUserClient();
+
+        using HttpResponseMessage lookup = await user.GetAsync($"/items/{int.MaxValue}");
+
+        await ShouldBeProblemAsync(lookup, HttpStatusCode.NotFound);
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";
