@@ -269,6 +269,25 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         other!.Copies.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("GET", "/items")]
+    [InlineData("GET", "/items/1")]
+    [InlineData("POST", "/items")]
+    [InlineData("PUT", "/items/1")]
+    [InlineData("POST", "/items/1/copies")]
+    public async Task ItemRequestsShouldBeUnauthorizedWhenCallerIsUnknown(string method, string path)
+    {
+        using HttpClient anonymous = api.CreateAnonymousClient();
+        using HttpRequestMessage request = new(new HttpMethod(method), path)
+        {
+            Content = JsonContent.Create(new { name = "Pixel 8", categoryId = 1, identifier = "PX-1" }),
+        };
+
+        using HttpResponseMessage response = await anonymous.SendAsync(request);
+
+        await ShouldBeProblemAsync(response, HttpStatusCode.Unauthorized);
+    }
+
     private static async Task<CategoryResponse> CreateCategoryAsync(HttpClient manager)
     {
         string name = $"Phones {Guid.NewGuid():N}";
