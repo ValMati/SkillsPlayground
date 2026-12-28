@@ -76,7 +76,8 @@ public static class ItemEndpoints
 
         routes.MapPost("/items/{id:int}/copies", async (int id, AddCopyRequest request, LendingDbContext db) =>
         {
-            Dictionary<string, string[]> errors = ValidateCopyIdentifier(request.Identifier);
+            string identifier = Copy.TidyIdentifier(request.Identifier ?? "");
+            Dictionary<string, string[]> errors = ValidateCopyIdentifier(identifier);
             if (errors.Count > 0)
             {
                 return Results.ValidationProblem(errors);
@@ -87,7 +88,7 @@ public static class ItemEndpoints
                 return Results.NotFound();
             }
 
-            db.Copies.Add(new Copy { ItemId = id, Identifier = request.Identifier! });
+            db.Copies.Add(new Copy { ItemId = id, Identifier = identifier });
 
             // The database decides, so that two simultaneous requests cannot both use an identifier.
             try
@@ -123,7 +124,7 @@ public static class ItemEndpoints
         return errors;
     }
 
-    private static Dictionary<string, string[]> ValidateCopyIdentifier(string? identifier)
+    private static Dictionary<string, string[]> ValidateCopyIdentifier(string identifier)
     {
         Dictionary<string, string[]> errors = [];
 

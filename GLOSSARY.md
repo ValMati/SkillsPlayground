@@ -13,7 +13,7 @@ One physical, individually identifiable unit of an Item. A Loan records which Co
 _Avoid_: Unit, device, instance
 
 **Identifier**:
-The text a Manager gives a Copy to tell it apart from every other Copy, of the same Item or any other, such as what is written on its label. It is at most 100 characters long, and neither letter case nor leading or trailing spaces tell two identifiers apart. Spanish: _identificador_.
+The text a Manager gives a Copy to tell it apart from every other Copy, of the same Item or any other, such as what is written on its label. It is kept without leading or trailing spaces and with single spaces inside; kept like that, it is at most 100 characters long. Letter case does not tell two identifiers apart. Spanish: _identificador_.
 _Avoid_: Code, serial number, tag
 
 **Category**:

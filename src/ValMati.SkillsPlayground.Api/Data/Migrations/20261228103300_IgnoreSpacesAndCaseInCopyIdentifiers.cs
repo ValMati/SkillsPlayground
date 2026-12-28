@@ -21,12 +21,15 @@ public partial class _20261228103300_IgnoreSpacesAndCaseInCopyIdentifiers : Migr
             nullable: false,
             defaultValue: "");
 
-        // The Copies that already exist. Fails if two of them now count as the same identifier.
+        // Tidies the identifiers of the Copies that already exist, which cannot be undone.
+        // Fails if two of them now count as the same identifier.
         // The non-breaking spaces are listed because PostgreSQL may not count them as white space.
         migrationBuilder.Sql(
             """
             UPDATE "Copies"
-            SET "NormalizedIdentifier" = upper(regexp_replace("Identifier", '^[\s\u00a0\u2007\u202f]+|[\s\u00a0\u2007\u202f]+$', '', 'g'));
+            SET "Identifier" = btrim(regexp_replace("Identifier", '[\s\u00a0\u2007\u202f]+', ' ', 'g'), ' ');
+            UPDATE "Copies"
+            SET "NormalizedIdentifier" = upper("Identifier");
             """);
 
         migrationBuilder.CreateIndex(

@@ -7,24 +7,25 @@ public sealed class Copy
 {
     public int Id { get; set; }
 
-    /// <summary>The identifier as the Manager wrote it.</summary>
+    /// <summary>Kept without extra spaces: see <see cref="TidyIdentifier"/>.</summary>
     public required string Identifier
     {
         get;
         set
         {
-            field = value;
-            NormalizedIdentifier = Normalize(value);
+            field = TidyIdentifier(value);
+            NormalizedIdentifier = field.ToUpperInvariant();
         }
     }
 
-    /// <summary>
-    /// What tells Copies apart: the identifier without leading or trailing white space, in upper case.
-    /// </summary>
+    /// <summary>What tells Copies apart: the identifier in upper case.</summary>
     public string NormalizedIdentifier { get; private set; } = "";
 
     public required int ItemId { get; set; }
 
-    private static string Normalize(string identifier) =>
-        identifier.Trim().ToUpperInvariant();
+    /// <summary>
+    /// Removes leading and trailing white space, and leaves a single space for each run of it in between.
+    /// </summary>
+    public static string TidyIdentifier(string identifier) =>
+        string.Join(' ', identifier.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

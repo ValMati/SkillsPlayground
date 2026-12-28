@@ -15,7 +15,7 @@ public sealed class LendingDbContext(DbContextOptions<LendingDbContext> options)
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Across all Items: the identifier, whatever its case and surrounding spaces, tells a Copy apart from every other one.
+        // Across all Items: the identifier, whatever its case, tells a Copy apart from every other one.
         modelBuilder.Entity<Copy>().HasIndex(copy => copy.NormalizedIdentifier).IsUnique();
     }
 }

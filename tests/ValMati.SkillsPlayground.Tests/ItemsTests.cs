@@ -231,6 +231,26 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         item!.Copies.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("  PX 1-", "  ")]
+    [InlineData("PX    1-", "")]
+    [InlineData("\tPX \u00a0 1-", "\n")]
+    public async Task AddCopyShouldShowItWithoutExtraSpacesWhenIdentifierHasThem(string prefix, string trailing)
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        int id = await CreateItemAsync(manager);
+        string suffix = Guid.NewGuid().ToString("N");
+
+        using HttpResponseMessage addition = await manager.PostAsJsonAsync(
+            $"/items/{id}/copies", new { identifier = prefix + suffix + trailing });
+
+        addition.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        ItemDetailsResponse? item = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+
+        item!.Copies.Select(copy => copy.Identifier).Should().Equal($"PX 1-{suffix}");
+    }
+
     [Fact]
     public async Task AddCopyShouldShowItOnTheItemWhenIdentifierHasTheMaximumLength()
     {
@@ -238,7 +258,9 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         int id = await CreateItemAsync(manager);
         string identifier = Guid.NewGuid().ToString("N").PadRight(100, 'x');
 
-        using HttpResponseMessage addition = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
+        // The surrounding spaces are not kept, so they do not count.
+        using HttpResponseMessage addition = await manager.PostAsJsonAsync(
+            $"/items/{id}/copies", new { identifier = $"  {identifier}  " });
 
         addition.StatusCode.Should().Be(HttpStatusCode.Created);
 
@@ -296,7 +318,9 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
     [InlineData("  ", "Px 1-", "")]
     [InlineData("", "Px 1-", "  ")]
     [InlineData("\t", "Px 1-", "\u00a0")]
-    public async Task AddCopyShouldBeRefusedWhenIdentifierDiffersOnlyInSurroundingSpacesOrCase(
+    [InlineData("", "Px    1-", "")]
+    [InlineData("", "Px\t\u00a01-", "")]
+    public async Task AddCopyShouldBeRefusedWhenIdentifierDiffersOnlyInExtraSpacesOrCase(
         string leading, string prefix, string trailing)
     {
         using HttpClient manager = api.CreateManagerClient();
@@ -319,7 +343,7 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
 
     [Theory]
     [InlineData("Px1-")]
-    [InlineData("Px  1-")]
+    [InlineData("P x 1-")]
     public async Task AddCopyShouldShowItOnTheItemWhenIdentifierDiffersInInnerSpaces(string prefix)
     {
         using HttpClient manager = api.CreateManagerClient();
