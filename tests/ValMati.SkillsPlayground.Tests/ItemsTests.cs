@@ -273,14 +273,36 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
     }
 
     [Theory]
-    [InlineData("px 1-")]
-    [InlineData("PX 1-")]
+    [InlineData("", "px 1-", "")]
+    [InlineData("", "PX 1-", "")]
+    [InlineData("  ", "Px 1-", "")]
+    [InlineData("", "Px 1-", "  ")]
+    [InlineData("\t", "Px 1-", "\u00a0")]
+    public async Task AddCopyShouldBeRefusedWhenIdentifierDiffersOnlyInSurroundingSpacesOrCase(
+        string leading, string prefix, string trailing)
+    {
+        using HttpClient manager = api.CreateManagerClient();
+        int id = await CreateItemAsync(manager);
+        string suffix = Guid.NewGuid().ToString("N");
+        string identifier = $"Px 1-{suffix}";
+        using HttpResponseMessage first = await manager.PostAsJsonAsync($"/items/{id}/copies", new { identifier });
+        first.EnsureSuccessStatusCode();
+
+        using HttpResponseMessage second = await manager.PostAsJsonAsync(
+            $"/items/{id}/copies", new { identifier = leading + prefix + suffix + trailing });
+
+        ProblemResponse problem = await ShouldBeProblemAsync(second, HttpStatusCode.Conflict);
+        problem.Type.Should().Be("urn:lending:rule:copy-identifier-in-use");
+
+        ItemDetailsResponse? item = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
+
+        item!.Copies.Select(copy => copy.Identifier).Should().Equal(identifier);
+    }
+
+    [Theory]
     [InlineData("Px1-")]
-    [InlineData("  Px 1-")]
-    [InlineData("P x  1 -")]
-    [InlineData("Px\t1-")]
-    [InlineData("Px\u00a01-")]
-    public async Task AddCopyShouldBeRefusedWhenIdentifierDiffersOnlyInSpacesOrCase(string prefix)
+    [InlineData("Px  1-")]
+    public async Task AddCopyShouldShowItOnTheItemWhenIdentifierDiffersInInnerSpaces(string prefix)
     {
         using HttpClient manager = api.CreateManagerClient();
         int id = await CreateItemAsync(manager);
@@ -292,12 +314,11 @@ public sealed class ItemsTests(ApiFixture api) : IClassFixture<ApiFixture>
         using HttpResponseMessage second = await manager.PostAsJsonAsync(
             $"/items/{id}/copies", new { identifier = prefix + suffix });
 
-        ProblemResponse problem = await ShouldBeProblemAsync(second, HttpStatusCode.Conflict);
-        problem.Type.Should().Be("urn:lending:rule:copy-identifier-in-use");
+        second.StatusCode.Should().Be(HttpStatusCode.Created);
 
         ItemDetailsResponse? item = await manager.GetFromJsonAsync<ItemDetailsResponse>($"/items/{id}");
 
-        item!.Copies.Select(copy => copy.Identifier).Should().Equal(identifier);
+        item!.Copies.Select(copy => copy.Identifier).Should().BeEquivalentTo(identifier, prefix + suffix);
     }
 
     [Fact]

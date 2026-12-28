@@ -26,7 +26,7 @@ public partial class _20261228103300_IgnoreSpacesAndCaseInCopyIdentifiers : Migr
         migrationBuilder.Sql(
             """
             UPDATE "Copies"
-            SET "NormalizedIdentifier" = upper(regexp_replace("Identifier", '[\s\u00a0\u2007\u202f]', '', 'g'));
+            SET "NormalizedIdentifier" = upper(regexp_replace("Identifier", '^[\s\u00a0\u2007\u202f]+|[\s\u00a0\u2007\u202f]+$', '', 'g'));
             """);
 
         migrationBuilder.CreateIndex(

@@ -19,12 +19,12 @@ public sealed class Copy
     }
 
     /// <summary>
-    /// What tells Copies apart: the identifier without white space and in upper case.
+    /// What tells Copies apart: the identifier without leading or trailing white space, in upper case.
     /// </summary>
     public string NormalizedIdentifier { get; private set; } = "";
 
     public required int ItemId { get; set; }
 
     private static string Normalize(string identifier) =>
-        string.Concat(identifier.Where(character => !char.IsWhiteSpace(character))).ToUpperInvariant();
+        identifier.Trim().ToUpperInvariant();
 }
